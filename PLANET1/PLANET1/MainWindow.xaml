@@ -1,0 +1,214 @@
+﻿<Window x:Class="PLANET1.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:PLANET1"
+        xmlns:models="clr-namespace:PLANET1.Models"
+        mc:Ignorable="d"
+        Title="Game of Life - PLANET1" Height="800" Width="1000"
+        
+        DataContext="{Binding RelativeSource={RelativeSource Self}}">
+
+    <Window.Resources>
+
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <local:InverseBooleanConverter x:Key="InverseBoolConverter"/>
+
+        <local:CellShape x:Key="ShapeRectangle">Rectangle</local:CellShape>
+        <local:CellShape x:Key="ShapeEllipse">Ellipse</local:CellShape>
+        <local:CellShape x:Key="ShapeDiamond">Diamond</local:CellShape>
+        <local:CellShape x:Key="ShapeTriangle">Triangle</local:CellShape>
+        <local:CellShape x:Key="ShapeStar">Star</local:CellShape>
+
+        <Style x:Key="CellShapeStyle" TargetType="Shape">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Fill" Value="{Binding DataContext.DeadBrush, RelativeSource={RelativeSource AncestorType=Window}}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsAlive}" Value="True">
+                    <Setter Property="Fill" Value="{Binding DataContext.AliveBrush, RelativeSource={RelativeSource AncestorType=Window}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate DataType="{x:Type models:Cell}">
+            <Grid>
+                <Rectangle x:Name="SquareShape" 
+                           Style="{StaticResource CellShapeStyle}"
+                           MouseLeftButtonDown="Cell_MouseLeftButtonDown"
+                           ToolTip="{Binding IsAlive}"
+                           Visibility="Visible"/>
+
+                <Ellipse x:Name="EllipseShape" 
+                         Style="{StaticResource CellShapeStyle}"
+                         MouseLeftButtonDown="Cell_MouseLeftButtonDown"
+                         ToolTip="{Binding IsAlive}"
+                         Visibility="Collapsed"/>
+
+                <Polygon x:Name="DiamondShape"
+                         Style="{StaticResource CellShapeStyle}"
+                         MouseLeftButtonDown="Cell_MouseLeftButtonDown"
+                         ToolTip="{Binding IsAlive}"
+                         Visibility="Collapsed"
+                         Points="4,0 8,4 4,8 0,4" 
+                         Stretch="Fill"/>
+
+                <Polygon x:Name="TriangleShape"
+                         Style="{StaticResource CellShapeStyle}"
+                         MouseLeftButtonDown="Cell_MouseLeftButtonDown"
+                         ToolTip="{Binding IsAlive}"
+                         Visibility="Collapsed"
+                         Points="4,0 8,8 0,8"
+                         Stretch="Fill" />
+
+                <Polygon x:Name="StarShape"
+                         Style="{StaticResource CellShapeStyle}"
+                         MouseLeftButtonDown="Cell_MouseLeftButtonDown"
+                         ToolTip="{Binding IsAlive}"
+                         Visibility="Collapsed"
+                         Points="4,0 5,3 8,3 6,5 7,8 4,6 1,8 2,5 0,3 3,3"
+                         Stretch="Fill" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding DataContext.CurrentShape, RelativeSource={RelativeSource AncestorType=Window}}" Value="Ellipse">
+                    <Setter TargetName="SquareShape" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="EllipseShape" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.CurrentShape, RelativeSource={RelativeSource AncestorType=Window}}" Value="Diamond">
+                    <Setter TargetName="SquareShape" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="DiamondShape" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.CurrentShape, RelativeSource={RelativeSource AncestorType=Window}}" Value="Triangle">
+                    <Setter TargetName="SquareShape" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="TriangleShape" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.CurrentShape, RelativeSource={RelativeSource AncestorType=Window}}" Value="Star">
+                    <Setter TargetName="SquareShape" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="StarShape" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Padding="5" Background="#FFF0F0F0">
+            <WrapPanel>
+                <Button Content="Start" Click="StartButton_Click" Margin="2"
+                        IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBoolConverter}}"/>
+                <Button Content="Stop" Click="StopButton_Click" Margin="2"
+                        IsEnabled="{Binding IsRunning}"/>
+                <Button Content="Step" Click="StepButton_Click" Margin="2"
+                        IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBoolConverter}}"/>
+                <Button Content="Clear" Click="ClearButton_Click" Margin="2"
+                        IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBoolConverter}}"/>
+                <Button Content="Randomize" Click="RandomizeButton_Click" Margin="2"
+                        IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBoolConverter}}"/>
+
+                <Separator Margin="5,0"/>
+
+                <TextBlock Text="Size:" VerticalAlignment="Center" Margin="5,0"/>
+                <TextBox Text="{Binding BoardWidth, Mode=TwoWay}" Width="40" Margin="2"/>
+                <TextBlock Text="x" VerticalAlignment="Center"/>
+                <TextBox Text="{Binding BoardHeight, Mode=TwoWay}" Width="40" Margin="2"/>
+                <Button Content="New Board" Click="CreateBoard_Click" Margin="2"
+                        IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBoolConverter}}"/>
+
+                <Separator Margin="5,0"/>
+
+                <TextBlock Text="Rules [B/S]:" VerticalAlignment="Center" Margin="5,0"/>
+                <TextBox Text="{Binding RuleString, Mode=TwoWay}" Width="70" Margin="2"/>
+
+                <TextBlock Text="Speed:" VerticalAlignment="Center" Margin="5,0"/>
+                <Slider Value="{Binding Speed, Mode=TwoWay}" Maximum="1000" Minimum="100" IsDirectionReversed="True" Width="100" Margin="2"/>
+
+                <Separator Margin="5,0"/>
+                <Button Content="Save" Click="SaveButton_Click" Margin="2"
+                        IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBoolConverter}}"/>
+                <Button Content="Load" Click="LoadButton_Click" Margin="2"
+                        IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBoolConverter}}"/>
+
+                <Separator Margin="5,0"/>
+                <TextBlock Text="Shape:" VerticalAlignment="Center" Margin="5,0"/>
+                <ComboBox ItemsSource="{Binding Shapes}" 
+                          SelectedItem="{Binding CurrentShape}" 
+                          Width="100" Margin="2" VerticalAlignment="Center"/>
+
+                <TextBlock Text="Alive color:" VerticalAlignment="Center" Margin="5,0"/>
+                <ComboBox ItemsSource="{Binding PredefinedColors}"
+                          SelectedValuePath="Hex"
+                          SelectedValue="{Binding AliveColorString}"
+                          Width="100" Margin="2" VerticalAlignment="Center">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Rectangle Width="20" Height="15" Margin="0,0,5,0" Stroke="Black" StrokeThickness="1" Fill="{Binding Hex}"/>
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBox Text="{Binding AliveColorString, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Width="60" Margin="2" VerticalAlignment="Center"/>
+
+                <TextBlock Text="Dead color:" VerticalAlignment="Center" Margin="5,0"/>
+                <ComboBox ItemsSource="{Binding PredefinedColors}"
+                           SelectedValuePath="Hex"
+                           SelectedValue="{Binding DeadColorString}"
+                           Width="100" Margin="2" VerticalAlignment="Center">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Rectangle Width="20" Height="15" Margin="0,0,5,0" Stroke="Black" StrokeThickness="1" Fill="{Binding Hex}"/>
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBox Text="{Binding DeadColorString, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Width="60" Margin="2" VerticalAlignment="Center"/>
+
+            </WrapPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="WhiteSmoke">
+            <Grid x:Name="ZoomContainer" Margin="10" HorizontalAlignment="Left" VerticalAlignment="Top">
+                <Grid.LayoutTransform>
+                    <ScaleTransform x:Name="BoardZoomTransform" ScaleX="1.0" ScaleY="1.0"/>
+                </Grid.LayoutTransform>
+
+                <ItemsControl ItemsSource="{Binding FlatCells}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="{Binding BoardWidth}"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+            </Grid>
+        </ScrollViewer>
+
+        <StatusBar Grid.Row="2">
+            <StatusBarItem>
+                <TextBlock Text="{Binding Generation, StringFormat='Generation: {0}'}" Margin="5,0"/>
+            </StatusBarItem>
+            <StatusBarItem>
+                <TextBlock Text="{Binding Births, StringFormat='Births: {0}'}" Margin="5,0"/>
+            </StatusBarItem>
+            <StatusBarItem>
+                <TextBlock Text="{Binding Deaths, StringFormat='Deaths: {0}'}" Margin="5,0"/>
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Zoom Out" Width="65" Click="ZoomOut_Click"/>
+                    <Button Content="Zoom In" Width="61" Click="ZoomIn_Click"/>
+                </StackPanel>
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>
